@@ -1,0 +1,44 @@
+[
+    {
+        "id": 1,
+        "concert_id": 1,
+        "customer": {
+            "name": "Budi",
+            "email": "budi@mail.com"
+        },
+        "status": "paid",
+        "items": [
+            {
+                "category": "regular",
+                "quantity": 2,
+                "unit_price": 350000,
+                "subtotal": 700000
+            },
+            {
+                "category": "vip",
+                "quantity": 1,
+                "unit_price": 1025000,
+                "subtotal": 1025000
+            }
+        ],
+        "total": 1725000
+    },
+    {
+        "id": 2,
+        "concert_id": 2,
+        "customer": {
+            "name": "Dewi",
+            "email": "dewi@mail.com"
+        },
+        "status": "cancelled",
+        "items": [
+            {
+                "category": "vip",
+                "quantity": 3,
+                "unit_price": 837500,
+                "subtotal": 2512500
+            }
+        ],
+        "total": 2512500
+    }
+]
