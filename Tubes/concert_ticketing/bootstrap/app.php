@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\TicketingException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,16 +17,16 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-    $exceptions->shouldRenderJsonWhen(
-        fn (Request $request, Throwable $e) => $request->is('api/*') || $request->expectsJson()
-    );
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request, Throwable $e) => $request->is('api/*') || $request->expectsJson()
+        );
 
-    $exceptions->render(function (TicketingException $e, Request $request) {
-        return response()->json([
-            'success' => false,
-            'error' => $e->errorCode(),
-            'message' => $e->getMessage(),
-            'details' => $e->context(),
-        ], $e->httpStatus());
-    });
-})->create();
+        $exceptions->render(function (TicketingException $e, Request $request) {
+            return response()->json([
+                'success' => false,
+                'error' => $e->errorCode(),
+                'message' => $e->getMessage(),
+                'details' => $e->context(),
+            ], $e->httpStatus());
+        });
+    })->create();

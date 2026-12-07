@@ -5,12 +5,12 @@ namespace App\Exceptions;
 final class InvalidPromoCodeException extends TicketingException
 {
     public function __construct(
-        public readonly string $code,
+        public readonly string $promoCode,
         public readonly string $reason,
     ) {
         parent::__construct(
-            "Kode promo '{$code}' tidak valid: {$reason}",
-            ['code' => $code, 'reason' => $reason],
+            "Kode promo '{$promoCode}' tidak valid: {$reason}",
+            ['code' => $promoCode, 'reason' => $reason],
             422,
         );
     }

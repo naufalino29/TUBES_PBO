@@ -1,0 +1,8 @@
+{
+  "customer_name": "Budi",
+  "customer_email": "budi@example.com",
+  "promo_code": "HEMAT10",
+  "items": [
+    { "ticket_category_id": 1, "quantity": 2 }
+  ]
+}
