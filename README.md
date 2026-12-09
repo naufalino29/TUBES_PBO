@@ -268,13 +268,13 @@ Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message
 
 ## ERD
 
-![ERD](docs/DiagramERD.png)
+![ERD](docs/Diagram/DiagramERD.png)
 
 ---
 
 ## Class Diagram
 
-![Class Diagram](docs/classDiagram.jpeg)
+![Class Diagram](docs/Diagram/classDiagram.jpeg)
 
 
 ---
