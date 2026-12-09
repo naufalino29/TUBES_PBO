@@ -274,7 +274,7 @@ Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message
 
 ## Class Diagram
 
-![Class Diagram](docs/diagram/Class_Diagram.png)
+![Class Diagram](docs/classDiagram.jpeg)
 
 
 ---
