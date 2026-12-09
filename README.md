@@ -65,8 +65,8 @@ Database memakai **SQLite** (file `storage/database/database.sqlite`), sehingga 
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/[username]/[nama-repository].git
-cd [nama-repository]
+git clone [https://github.com/[username]/[nama-repository].git](https://github.com/naufalino29/TUBES_PBO.git)
+cd TUBES_PBO/concert_ticketing
 ```
 
 ### 2. Install Dependensi
@@ -77,28 +77,9 @@ composer install
 
 ### 3. Konfigurasi Environment (.env)
 
-Untuk Windows (CMD):
-
 ```bash
 copy .env.example .env
 ```
-
-Untuk Mac, Linux, Git Bash, atau PowerShell:
-
-```bash
-cp .env.example .env
-```
-
-Koneksi database sudah diatur ke SQLite pada `.env.example`, jadi pastikan `.env` berisi:
-
-```env
-DB_CONNECTION=sqlite
-DB_DATABASE=
-```
-
-`DB_DATABASE` dikosongkan karena `config/database.php` otomatis memakai file `storage/database/database.sqlite`.
-
-Pastikan juga `APP_ENV=local` (bawaan `.env.example`), karena register admin hanya diizinkan di environment `local`.
 
 ### 4. Generate Application Key
 
@@ -106,47 +87,17 @@ Pastikan juga `APP_ENV=local` (bawaan `.env.example`), karena register admin han
 php artisan key:generate
 ```
 
-### 5. Setup Database
-
-Pastikan file database SQLite ada di `storage/database/database.sqlite`. Jika belum ada, buat dulu.
-
-Windows (PowerShell):
-
-```powershell
-New-Item -ItemType Directory -Force storage\database
-New-Item -ItemType File -Force storage\database\database.sqlite
-```
-
-Mac, Linux, Git Bash:
-
-```bash
-mkdir -p storage/database
-touch storage/database/database.sqlite
-```
-
-Buat tabel sekaligus isi data dummy (data dibaca dari `storage/database/seed.sql`):
-
-```bash
-php artisan migrate --seed
-```
-
-Untuk mengosongkan database dan mengisi ulang dari awal:
-
-```bash
-php artisan migrate:fresh --seed
-```
-
 ### Akun Demo
 
 Setelah `migrate --seed`, akun berikut tersedia (dari `storage/database/seed.sql`), semuanya dengan password `password123`:
 
-| Role  | Email               | Dipakai di                       |
-| ----- | ------------------- | -------------------------------- |
-| Admin | `admin@gmail.com`   | `POST /api/admin/login`          |
-| User  | `budi@example.com`  | `POST /api/user/login`           |
-| User  | `sari@example.com`  | `POST /api/user/login`           |
+| Role  | Email               | Dipakai di                       |Password|
+| ----- | ------------------- | -------------------------------- |--------------------------------|
+| Admin | `aadmin@gmail.com@gmail.com`   | `POST /api/admin/login`          |password123|
+| User  | `budi@example.com`  | `POST /api/user/login`           |password123|
+| User  | `sari@example.com`  | `POST /api/user/login`           |password123|
 
-### 6. Jalankan Server
+### 5. Jalankan Server
 
 ```bash
 php artisan serve
@@ -154,17 +105,11 @@ php artisan serve
 
 API dapat diakses di `http://localhost:8000/api/...`.
 
-### 7. Jalankan Unit Test
+### 6. Jalankan Unit Test
 
 ```bash
 php artisan test
 ```
-
-### 8. Import Collection API
-
-Import file `docs/collection/ConcertTicketingAPI.postman_collection.json` ke Postman atau Thunder Client, lalu jalankan request secara berurutan.
-
----
 
 ## Alur Penggunaan
 
@@ -175,16 +120,74 @@ Import file `docs/collection/ConcertTicketingAPI.postman_collection.json` ke Pos
 **User**
 
 2. Daftar lewat `POST /api/user/register` atau login lewat `POST /api/user/login`; simpan `access_token` dari respons.
+   - Body `POST /api/user/register`:
+     ```json
+     {
+       "name": "Dewi",
+       "email": "dewi@example.com",
+       "password": "password123",
+       "password_confirmation": "password123"
+     }
+     ```
+   - Body `POST /api/user/login`:
+     ```json
+     {
+       "email": "dewi@example.com",
+       "password": "password123"
+     }
+     ```
 3. Sertakan header `Authorization: Bearer <access_token>` pada semua request berikutnya.
 4. Buat order lewat `POST /api/user/orders` (boleh dengan `promo_code` dan banyak kategori tiket). Kuota berkurang otomatis dan order berstatus `pending`.
-5. Bayar lewat `POST /api/user/orders/{id}/pay` atau batalkan lewat `POST /api/user/orders/{id}/cancel` (kuota dikembalikan). Pantau lewat `GET /api/user/orders`.
-6. Logout lewat `POST /api/user/logout` (token dicabut).
+   - Body `POST /api/user/orders`:
+     ```json
+     {
+       "promo_code": "HEMAT10",
+       "items": [
+         {
+           "ticket_category_id": 1,
+           "quantity": 2
+         }
+       ]
+     }
+     ```
+5. Bayar lewat `POST /api/user/orders/{id}/pay` atau batalkan lewat `POST /api/user/orders/{id}/cancel` (kuota dikembalikan, tanpa body). Pantau lewat `GET /api/user/orders`.
+6. Logout lewat `POST /api/user/logout` (token dicabut, tanpa body).
 
 **Admin**
 
 7. Login lewat `POST /api/admin/login` dan pakai token yang didapat.
+   - Body `POST /api/admin/login`:
+     ```json
+     {
+       "email": "admin@gmail.com",
+       "password": "password123"
+     }
+     ```
 8. Tambah konser lewat `POST /api/admin/concerts`, tambahkan kategori tiket lewat `POST /api/admin/concerts/{id}/ticket-categories`, lalu ubah status menjadi `on_sale` lewat `PUT /api/admin/concerts/{id}`.
-9. Pantau semua order lewat `GET /api/admin/orders`, dan bayar atau batalkan lewat `POST /api/admin/orders/{id}/pay|cancel`.
+   - Body `POST /api/admin/concerts`:
+     ```json
+     {
+       "venue_id": 1,
+       "title": "Pesta Rakyat",
+       "artist": "Langit Senja",
+       "concert_date": "2027-08-17 19:00:00"
+     }
+     ```
+   - Body `POST /api/admin/concerts/{id}/ticket-categories`:
+     ```json
+     {
+       "name": "Early Bird",
+       "price": 300000,
+       "quota": 200
+     }
+     ```
+   - Body `PUT /api/admin/concerts/{id}`:
+     ```json
+     {
+       "status": "on_sale"
+     }
+     ```
+9. Pantau semua order lewat `GET /api/admin/orders`, dan bayar atau batalkan lewat `POST /api/admin/orders/{id}/pay` atau `POST /api/admin/orders/{id}/cancel` (tanpa body).
 
 Data awal (dari `storage/database/seed.sql`, dibuat sendiri): 2 venue, 3 konser, 5 kategori tiket, 1 admin, 2 user, dan 3 kode promo (`HEMAT10` diskon 10%, `POTONG50K` potongan Rp50.000, `KADALUARSA` sudah tidak berlaku).
 
