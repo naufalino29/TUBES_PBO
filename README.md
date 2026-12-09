@@ -45,7 +45,7 @@
 | 5  | Minimal 3 custom exception yang membawa data | 8 exception di `app/Exceptions/`: `InsufficientQuotaException` (id kategori, jumlah diminta, tersedia), `InvalidOrderTransitionException` (status asal dan tujuan), `ConcertNotAvailableException` (id konser, status), `InvalidPromoCodeException` (kode, alasan), `ResourceNotFoundException` (resource, id), `InvalidCredentialsException` (email), `AccessDeniedException` (role dibutuhkan, role akun), `AdminRegistrationClosedException` (alasan) |
 | 6  | Repository pattern dan DI lewat constructor  | Interface di `app/Repositories/Contracts/`, implementasi Eloquent di `app/Repositories/Eloquent/`. Binding di `app/Providers/AppServiceProvider.php`. Service dan controller menerima interface lewat constructor                  |
 | 7  | Minimal 8 unit test lulus                    | 18 unit test di `tests/Unit` (semua lulus), ditambah 1 feature test bawaan Laravel                                                                                                                                                |
-| 8  | Class diagram (PlantUML) dan ERD             | `docs/diagram/`                                                                                                                                                                                                                   |
+| 8  | Class diagram, sequence diagram, dan ERD     | `docs/`                                                                                                                                                                                                                   |
 
 ---
 
@@ -142,7 +142,7 @@ Setelah `migrate --seed`, akun berikut tersedia (dari `storage/database/seed.sql
 
 | Role  | Email               | Dipakai di                       |
 | ----- | ------------------- | -------------------------------- |
-| Admin | `admin@example.com` | `POST /api/admin/login`          |
+| Admin | `admin@gmail.com`   | `POST /api/admin/login`          |
 | User  | `budi@example.com`  | `POST /api/user/login`           |
 | User  | `sari@example.com`  | `POST /api/user/login`           |
 
@@ -204,26 +204,26 @@ Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message
 | GET    | `http://localhost:8000/api/concerts`                   | Menampilkan semua konser. Filter opsional: `?status=on_sale&city=Jakarta`                                                                                                  | **200** `{"success":true,"message":"OK","data":[{"id":1,"venue_id":1,"title":"Malam Senja Festival","artist":"Senja Biru Band","description":"Konser akbar akhir tahun.","concert_date":"2027-02-07T13:09:11.000000Z","status":"on_sale","created_at":"2026-12-07T13:09:11.000000Z","updated_at":"2026-12-07T13:09:11.000000Z","venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-07T13:09:11.000000Z","updated_at":"2026-12-07T13:09:11.000000Z"},"ticket_categories":[{"id":1,"concert_id":1,"name":"VIP","price":1500000,"quota":100,"sold":0,"created_at":"2026-12-07T13:09:11.000000Z","updated_at":"2026-12-07T13:09:11.000000Z","available_stock":100}]}]}` (satu konser, satu kategori ditampilkan) |
 | GET    | `http://localhost:8000/api/concerts/1`                 | Menampilkan satu konser beserta venue dan kategori tiketnya                                                                                                                | **200** `{"success":true,"message":"OK","data":{"id":1,"venue_id":1,"title":"Malam Senja Festival","artist":"Senja Biru Band","description":"Konser akbar akhir tahun.","concert_date":"2027-02-09T19:00:00.000000Z","status":"on_sale","created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z"},"ticket_categories":[{"id":1,"concert_id":1,"name":"VIP","price":1500000,"quota":100,"sold":0,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","available_stock":100},{"id":2,"concert_id":1,"name":"Festival","price":750000,"quota":500,"sold":0,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","available_stock":500},{"id":3,"concert_id":1,"name":"Regular","price":350000,"quota":1000,"sold":0,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","available_stock":1000}]}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | POST   | `http://localhost:8000/api/concerts`                   | Menambahkan konser baru (status default `draft`). Body: `{"venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17 19:00:00"}`               | **201** `{"success":true,"message":"Konser berhasil dibuat.","data":{"status":"draft","venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17T19:00:00.000000Z","updated_at":"2026-12-09T11:17:08.000000Z","created_at":"2026-12-09T11:17:08.000000Z","id":4,"venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z"},"ticket_categories":[]}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| PUT    | `http://localhost:8000/api/concerts/3`                 | Mengubah data konser. Body: `{"status":"on_sale"}`                                                                                                                         | **200** `{"success":true,"message":"Konser berhasil diperbarui.","data":{"id":3,"venue_id":1,"title":"Bumi Berdentum Live","artist":"Rimba Elektrik","description":"Belum dibuka.","concert_date":"2027-05-09T19:00:00.000000Z","status":"draft","created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z"},"ticket_categories":[]}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| PUT    | `http://localhost:8000/api/concerts/3`                 | Mengubah data konser. Body: `{"status":"on_sale"}` | **200** `[TODO: ulangi request ini, status pada respons harus on_sale]` |
 | DELETE | `http://localhost:8000/api/concerts/4`                 | Menghapus konser berdasarkan ID                                                                                                                                            | **200** `{"success":true,"message":"Konser berhasil dihapus.","data":null}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| POST   | `http://localhost:8000/api/concerts/3/ticket-categories` | Menambahkan kategori tiket pada konser. Body: `{"name":"Early Bird","price":300000,"quota":200}`                                                                         | **201** `{"success":true,"message":"Kategori tiket berhasil dibuat.","data":{"id":6,"concert_id":3,"name":"Early Bird","price":300000,"quota":200,"sold":0,"created_at":"2026-12-09T11:23:20.000000Z","updated_at":"2026-12-09T11:23:20.000000Z","available_stock":200}}]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| POST   | `http://localhost:8000/api/concerts/3/ticket-categories` | Menambahkan kategori tiket pada konser. Body: `{"name":"Early Bird","price":300000,"quota":200}`                                                                         | **201** `{"success":true,"message":"Kategori tiket berhasil dibuat.","data":{"id":6,"concert_id":3,"name":"Early Bird","price":300000,"quota":200,"sold":0,"created_at":"2026-12-09T11:23:20.000000Z","updated_at":"2026-12-09T11:23:20.000000Z","available_stock":200}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | GET    | `http://localhost:8000/api/orders`                     | Menampilkan semua order beserta item-nya                                                                                                                                   | **200** `[TODO: salin JSON asli dari Postman, satu order saja]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | GET    | `http://localhost:8000/api/orders/1`                   | Menampilkan satu order berdasarkan ID                                                                                                                                      | **200** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| POST   | `http://localhost:8000/api/orders`                     | Membuat order tiket. Body: `{"customer_name":"Budi","customer_email":"budi@example.com","promo_code":"HEMAT10","items":[{"ticket_category_id":1,"quantity":2}]}`          | **201** `{"success":true,"message":"Order berhasil dibuat.","data":{"order_number":"ORD-20261207-YGTZGV","customer_name":"Budi","customer_email":"budi@example.com","status":"pending","promo_code":"HEMAT10","subtotal":3000000,"discount_amount":300000,"total_amount":2700000,"updated_at":"2026-12-07T13:48:04.000000Z","created_at":"2026-12-07T13:48:04.000000Z","id":1,"items":[{"id":1,"order_id":1,"ticket_category_id":1,"quantity":2,"unit_price":1500000,"subtotal":3000000,"created_at":"2026-12-07T13:48:04.000000Z","updated_at":"2026-12-07T13:48:04.000000Z"}]}}`                                                                                                                                                                                       |
-| POST   | `http://localhost:8000/api/orders/1/pay`               | Membayar order (simulasi), status menjadi `paid`                                                                                                                           | **200** `{"success":false,"error":"RESOURCE_NOT_FOUND","message":"Order dengan ID 1 tidak ditemukan.","details":{"resource":"Order","id":1}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| POST   | `http://localhost:8000/api/orders/2/cancel`            | Membatalkan order pending, status menjadi `cancelled` dan kuota dikembalikan                                                                                               | **200** `{"success":false,"error":"RESOURCE_NOT_FOUND","message":"Order dengan ID 2 tidak ditemukan.","details":{"resource":"Order","id":2}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| POST   | `http://localhost:8000/api/orders`                     | Membuat order tiket. Body: `{"customer_name":"Dewi","customer_email":"dewi@example.com","promo_code":"HEMAT10","items":[{"ticket_category_id":1,"quantity":2}]}` | **201** `{"success":true,"message":"Order berhasil dibuat.","data":{"user_id":null,"order_number":"ORD-20261209-UHHAYG","customer_name":"Dewi","customer_email":"dewi@example.com","status":"pending","promo_code":"HEMAT10","subtotal":3000000,"discount_amount":300000,"total_amount":2700000,"updated_at":"2026-12-09T12:02:38.000000Z","created_at":"2026-12-09T12:02:38.000000Z","id":2,"items":[{"id":2,"order_id":2,"ticket_category_id":1,"quantity":2,"unit_price":1500000,"subtotal":3000000,"created_at":"2026-12-09T12:02:38.000000Z","updated_at":"2026-12-09T12:02:38.000000Z"}]}}` |
+| POST   | `http://localhost:8000/api/orders/1/pay`               | Membayar order (simulasi), status menjadi `paid` | **200** `{"success":true,"message":"Pembayaran berhasil (simulasi).","data":{"id":1,"user_id":null,"order_number":"ORD-20261209-IXEEYG","customer_name":"Dewi","customer_email":"dewi@example.com","status":"paid","promo_code":"HEMAT10","subtotal":3000000,"discount_amount":300000,"total_amount":2700000,"paid_at":"2026-12-09T12:13:51.000000Z","created_at":"2026-12-09T12:11:46.000000Z","updated_at":"2026-12-09T12:13:51.000000Z","items":[{"id":1,"order_id":1,"ticket_category_id":1,"quantity":2,"unit_price":1500000,"subtotal":3000000,"created_at":"2026-12-09T12:11:46.000000Z","updated_at":"2026-12-09T12:11:46.000000Z"}]}}` |
+| POST   | `http://localhost:8000/api/orders/2/cancel`            | Membatalkan order pending, status menjadi `cancelled` dan kuota dikembalikan | **200** `[TODO: salin JSON asli dari Postman]` |
 
 ### Endpoint User (role user)
 
 | Method | URL | Deskripsi | Hasil |
 | --- | --- | --- | --- |
 | POST | `http://localhost:8000/api/user/register` | Daftar akun user. Body: `{"name":"Dewi","email":"dewi@example.com","password":"password123","password_confirmation":"password123"}` | **201** `{"success":true,"message":"Registrasi berhasil. Silakan login.","data":{"name":"Dewi","email":"dewi@example.com","updated_at":"2026-12-09T11:37:44.000000Z","created_at":"2026-12-09T11:37:44.000000Z","id":3}}` |
-| POST | `http://localhost:8000/api/user/login` | Login user. Body: `{"email":"budi@example.com","password":"password123"}`. Mengembalikan `access_token` (berlaku 30 hari) | **200** `{"success":true,"message":"Login berhasil.","data":{"access_token":"2|PLC25tUQOepauW7LL844btr1jHXcCo36idAXXRwO325160a5","token_type":"Bearer","expires_at":"2027-01-08T11:41:02+00:00","role":"user","account":{"id":3,"name":"Dewi","email":"dewi@example.com","email_verified_at":null,"created_at":"2026-12-09T11:37:44.000000Z","updated_at":"2026-12-09T11:37:44.000000Z"}}}` |
+| POST | `http://localhost:8000/api/user/login` | Login user. Body: `{"email":"dewi@example.com","password":"password123"}`. Mengembalikan `access_token` (berlaku 30 hari). Token pada contoh dipotong | **200** `{"success":true,"message":"Login berhasil.","data":{"access_token":"2\|PLC25tUQ...","token_type":"Bearer","expires_at":"2027-01-08T11:41:02+00:00","role":"user","account":{"id":3,"name":"Dewi","email":"dewi@example.com","email_verified_at":null,"created_at":"2026-12-09T11:37:44.000000Z","updated_at":"2026-12-09T11:37:44.000000Z"}}}` |
 | GET | `http://localhost:8000/api/user/me` | Profil user yang sedang login (butuh token) | **200** `{"success":true,"message":"OK","data":{"id":3,"name":"Dewi","email":"dewi@example.com","email_verified_at":null,"created_at":"2026-12-09T11:37:44.000000Z","updated_at":"2026-12-09T11:37:44.000000Z"}}` |
-| GET | `http://localhost:8000/api/user/orders/1` | Detail order milik sendiri (order orang lain dijawab 404) | **200** `{"success":false,"error":"RESOURCE_NOT_FOUND","message":"Order dengan ID 1 tidak ditemukan.","details":{"resource":"Order","id":1}}` |
-| POST | `http://localhost:8000/api/user/orders` | Buat order. Nama dan email diambil dari akun. Body: `{"promo_code":"HEMAT10","items":[{"ticket_category_id":1,"quantity":2}]}` | **201** `{"success":true,"message":"Order berhasil dibuat.","data":{"user_id":null,"order_number":"ORD-20261209-XYUTWU","customer_name":"Dewi","customer_email":"dewi@example.com","status":"pending","promo_code":"HEMAT10","subtotal":3000000,"discount_amount":300000,"total_amount":2700000,"updated_at":"2026-12-09T11:59:05.000000Z","created_at":"2026-12-09T11:59:05.000000Z","id":1,"items":[{"id":1,"order_id":1,"ticket_category_id":1,"quantity":2,"unit_price":1500000,"subtotal":3000000,"created_at":"2026-12-09T11:59:05.000000Z","updated_at":"2026-12-09T11:59:05.000000Z"}]}}` |
-| POST | `http://localhost:8000/api/user/orders/1/pay` | Bayar order milik sendiri | **200** `{"success":true,"message":"Pembayaran berhasil (simulasi).","data":{"id":1,"user_id":null,"order_number":"ORD-20261209-IXEEYG","customer_name":"Dewi","customer_email":"dewi@example.com","status":"paid","promo_code":"HEMAT10","subtotal":3000000,"discount_amount":300000,"total_amount":2700000,"paid_at":"2026-12-09T12:13:51.000000Z","created_at":"2026-12-09T12:11:46.000000Z","updated_at":"2026-12-09T12:13:51.000000Z","items":[{"id":1,"order_id":1,"ticket_category_id":1,"quantity":2,"unit_price":1500000,"subtotal":3000000,"created_at":"2026-12-09T12:11:46.000000Z","updated_at":"2026-12-09T12:11:46.000000Z"}]}}` |
-| POST | `http://localhost:8000/api/user/orders/1/cancel` | Batalkan order milik sendiri, kuota dikembalikan | **200** `{"success": false,"error": "INVALID_ORDER_TRANSITION","message": "Order berstatus 'paid' tidak dapat diubah menjadi 'cancelled'.","details": {"from": "paid", "to": "cancelled" }}` |
+| GET | `http://localhost:8000/api/user/orders/1` | Detail order milik sendiri (order orang lain dijawab 404) | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/user/orders` | Buat order. Nama dan email diambil dari akun, `user_id` terisi otomatis. Body: `{"promo_code":"HEMAT10","items":[{"ticket_category_id":1,"quantity":2}]}` | **201** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/user/orders/1/pay` | Bayar order milik sendiri | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/user/orders/1/cancel` | Batalkan order milik sendiri, kuota dikembalikan | **200** `[TODO: salin JSON asli dari Postman]` Jika order sudah `paid`: **422** `{"success":false,"error":"INVALID_ORDER_TRANSITION","message":"Order berstatus 'paid' tidak dapat diubah menjadi 'cancelled'.","details":{"from":"paid","to":"cancelled"}}` |
 | GET | `http://localhost:8000/api/user/orders` | Daftar order milik user yang login saja | **200** `{"success": true,"message": "OK","data": [{"id": 1,"user_id": 3,"order_number": "ORD-20261209-YRX1HL","customer_name": "Dewi","customer_email": "dewi@example.com","status": "paid","promo_code": "HEMAT10","subtotal": 3000000,"discount_amount": 300000,"total_amount": 2700000,"paid_at": "2026-12-09T12:29:37.000000Z","created_at": "2026-12-09T12:29:10.000000Z","updated_at": "2026-12-09T12:29:37.000000Z","items": [{"id": 1,"order_id": 1,"ticket_category_id": 1,"quantity": 2,"unit_price": 1500000,"subtotal": 3000000,"created_at": "2026-12-09T12:29:10.000000Z","updated_at": "2026-12-09T12:29:10.000000Z"}]}]}` |
 | POST | `http://localhost:8000/api/user/logout` | Mencabut token yang sedang dipakai | **200** `{"success":true,"message":"Logout berhasil.","data":null}` |
 
@@ -231,340 +231,35 @@ Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message
 
 | Method | URL | Deskripsi | Hasil |
 | --- | --- | --- | --- |
-| POST | `http://localhost:8000/api/admin/register` | Daftar admin pertama. Hanya di `APP_ENV=local` dan jika belum ada admin | **201** `{
-    "success": false,
-    "error": "ADMIN_REGISTRATION_CLOSED",
-    "message": "Registrasi admin ditutup: admin pertama sudah dibuat.",
-    "details": {
-        "reason": "admin pertama sudah dibuat."
-    }
-}` |
-| POST | `http://localhost:8000/api/admin/login` | Login admin. Body: `{"email":"admin@example.com","password":"password123"}` | **200** `{
-    "success": true,
-    "message": "Login berhasil.",
-    "data": {
-        "access_token": "2|9KZSDGWFTVVnTULQ9nCBgGHffQtzFjL0i4nh2b3R1fd388c2",
-        "token_type": "Bearer",
-        "expires_at": "2027-01-08T12:39:10+00:00",
-        "role": "admin",
-        "account": {
-            "id": 1,
-            "name": "Admin nopal",
-            "email": "admin@gmail.com",
-            "created_at": "2026-12-09T12:19:12.000000Z",
-            "updated_at": "2026-12-09T12:19:12.000000Z"
-        }
-    }
-}` |
-| GET | `http://localhost:8000/api/admin/me` | Profil admin yang sedang login | **200** `{
-    "success": true,
-    "message": "OK",
-    "data": {
-        "id": 1,
-        "name": "Admin nopal",
-        "email": "admin@gmail.com",
-        "created_at": "2026-12-09T12:19:12.000000Z",
-        "updated_at": "2026-12-09T12:19:12.000000Z"
-    }
-}` |
-| GET | `http://localhost:8000/api/admin/concerts` | Daftar konser (termasuk `draft`) | **200** `{
-    "success": true,
-    "message": "OK",
-    "data": [
-        {
-            "id": 1,
-            "venue_id": 1,
-            "title": "Malam Senja Festival",
-            "artist": "Senja Biru Band",
-            "description": "Konser akbar akhir tahun.",
-            "concert_date": "2027-02-09T19:00:00.000000Z",
-            "status": "on_sale",
-            "created_at": "2026-12-09T12:19:12.000000Z",
-            "updated_at": "2026-12-09T12:19:12.000000Z",
-            "venue": {
-                "id": 1,
-                "name": "Gelora Nusantara Arena",
-                "city": "Jakarta",
-                "address": "Jl. Contoh Raya No. 1",
-                "capacity": 20000,
-                "created_at": "2026-12-09T12:19:12.000000Z",
-                "updated_at": "2026-12-09T12:19:12.000000Z"
-            },
-            "ticket_categories": [
-                {
-                    "id": 1,
-                    "concert_id": 1,
-                    "name": "VIP",
-                    "price": 1500000,
-                    "quota": 100,
-                    "sold": 2,
-                    "created_at": "2026-12-09T12:19:12.000000Z",
-                    "updated_at": "2026-12-09T12:29:10.000000Z",
-                    "available_stock": 98
-                },
-                {
-                    "id": 2,
-                    "concert_id": 1,
-                    "name": "Festival",
-                    "price": 750000,
-                    "quota": 500,
-                    "sold": 0,
-                    "created_at": "2026-12-09T12:19:12.000000Z",
-                    "updated_at": "2026-12-09T12:19:12.000000Z",
-                    "available_stock": 500
-                },
-                {
-                    "id": 3,
-                    "concert_id": 1,
-                    "name": "Regular",
-                    "price": 350000,
-                    "quota": 1000,
-                    "sold": 0,
-                    "created_at": "2026-12-09T12:19:12.000000Z",
-                    "updated_at": "2026-12-09T12:19:12.000000Z",
-                    "available_stock": 1000
-                }
-            ]
-        },
-        {
-            "id": 2,
-            "venue_id": 2,
-            "title": "Akustik Laut Tenang",
-            "artist": "Nadira Laut",
-            "description": "Konser akustik intim.",
-            "concert_date": "2027-03-09T19:00:00.000000Z",
-            "status": "on_sale",
-            "created_at": "2026-12-09T12:19:12.000000Z",
-            "updated_at": "2026-12-09T12:19:12.000000Z",
-            "venue": {
-                "id": 2,
-                "name": "Lembah Pelangi Hall",
-                "city": "Bandung",
-                "address": "Jl. Fiktif No. 22",
-                "capacity": 5000,
-                "created_at": "2026-12-09T12:19:12.000000Z",
-                "updated_at": "2026-12-09T12:19:12.000000Z"
-            },
-            "ticket_categories": [
-                {
-                    "id": 4,
-                    "concert_id": 2,
-                    "name": "Premium",
-                    "price": 600000,
-                    "quota": 50,
-                    "sold": 0,
-                    "created_at": "2026-12-09T12:19:12.000000Z",
-                    "updated_at": "2026-12-09T12:19:12.000000Z",
-                    "available_stock": 50
-                },
-                {
-                    "id": 5,
-                    "concert_id": 2,
-                    "name": "Regular",
-                    "price": 250000,
-                    "quota": 300,
-                    "sold": 0,
-                    "created_at": "2026-12-09T12:19:12.000000Z",
-                    "updated_at": "2026-12-09T12:19:12.000000Z",
-                    "available_stock": 300
-                }
-            ]
-        },
-        {
-            "id": 3,
-            "venue_id": 1,
-            "title": "Bumi Berdentum Live",
-            "artist": "Rimba Elektrik",
-            "description": "Belum dibuka.",
-            "concert_date": "2027-05-09T19:00:00.000000Z",
-            "status": "draft",
-            "created_at": "2026-12-09T12:19:12.000000Z",
-            "updated_at": "2026-12-09T12:19:12.000000Z",
-            "venue": {
-                "id": 1,
-                "name": "Gelora Nusantara Arena",
-                "city": "Jakarta",
-                "address": "Jl. Contoh Raya No. 1",
-                "capacity": 20000,
-                "created_at": "2026-12-09T12:19:12.000000Z",
-                "updated_at": "2026-12-09T12:19:12.000000Z"
-            },
-            "ticket_categories": []
-        }
-    ]
-}` |
-| POST | `http://localhost:8000/api/admin/concerts` | Tambah konser. Body: `{"venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17 19:00:00"}` | **201** `{
-    "success": true,
-    "message": "Konser berhasil dibuat.",
-    "data": {
-        "status": "draft",
-        "venue_id": 1,
-        "title": "Pesta Rakyat",
-        "artist": "Langit Senja",
-        "concert_date": "2027-08-17T19:00:00.000000Z",
-        "updated_at": "2026-12-09T12:41:29.000000Z",
-        "created_at": "2026-12-09T12:41:29.000000Z",
-        "id": 4,
-        "venue": {
-            "id": 1,
-            "name": "Gelora Nusantara Arena",
-            "city": "Jakarta",
-            "address": "Jl. Contoh Raya No. 1",
-            "capacity": 20000,
-            "created_at": "2026-12-09T12:19:12.000000Z",
-            "updated_at": "2026-12-09T12:19:12.000000Z"
-        },
-        "ticket_categories": []
-    }
-}` |
-| PUT | `http://localhost:8000/api/admin/concerts/3` | Ubah konser. Body: `{"status":"on_sale"}` | **200** `{
-    "success": true,
-    "message": "Konser berhasil diperbarui.",
-    "data": {
-        "id": 3,
-        "venue_id": 1,
-        "title": "Bumi Berdentum Live",
-        "artist": "Rimba Elektrik",
-        "description": "Belum dibuka.",
-        "concert_date": "2027-05-09T19:00:00.000000Z",
-        "status": "on_sale",
-        "created_at": "2026-12-09T12:19:12.000000Z",
-        "updated_at": "2026-12-09T12:41:55.000000Z",
-        "venue": {
-            "id": 1,
-            "name": "Gelora Nusantara Arena",
-            "city": "Jakarta",
-            "address": "Jl. Contoh Raya No. 1",
-            "capacity": 20000,
-            "created_at": "2026-12-09T12:19:12.000000Z",
-            "updated_at": "2026-12-09T12:19:12.000000Z"
-        },
-        "ticket_categories": []
-    }
-}` |
-| DELETE | `http://localhost:8000/api/admin/concerts/4` | Hapus konser | **200** `{
-    "success": true,
-    "message": "Konser berhasil dihapus.",
-    "data": null
-}` |
-| POST | `http://localhost:8000/api/admin/concerts/3/ticket-categories` | Tambah kategori tiket. Body: `{"name":"Early Bird","price":300000,"quota":200}` | **201** `{
-    "success": true,
-    "message": "Kategori tiket berhasil dibuat.",
-    "data": {
-        "id": 6,
-        "concert_id": 3,
-        "name": "Early Bird",
-        "price": 300000,
-        "quota": 200,
-        "sold": 0,
-        "created_at": "2026-12-09T12:42:53.000000Z",
-        "updated_at": "2026-12-09T12:42:53.000000Z",
-        "available_stock": 200
-    }
-}` |
-| GET | `http://localhost:8000/api/admin/orders` | Semua order dari semua user | **200** `{
-    "success": true,
-    "message": "OK",
-    "data": [
-        {
-            "id": 1,
-            "user_id": 3,
-            "order_number": "ORD-20261209-YRX1HL",
-            "customer_name": "Dewi",
-            "customer_email": "dewi@example.com",
-            "status": "paid",
-            "promo_code": "HEMAT10",
-            "subtotal": 3000000,
-            "discount_amount": 300000,
-            "total_amount": 2700000,
-            "paid_at": "2026-12-09T12:29:37.000000Z",
-            "created_at": "2026-12-09T12:29:10.000000Z",
-            "updated_at": "2026-12-09T12:29:37.000000Z",
-            "items": [
-                {
-                    "id": 1,
-                    "order_id": 1,
-                    "ticket_category_id": 1,
-                    "quantity": 2,
-                    "unit_price": 1500000,
-                    "subtotal": 3000000,
-                    "created_at": "2026-12-09T12:29:10.000000Z",
-                    "updated_at": "2026-12-09T12:29:10.000000Z"
-                }
-            ]
-        }
-    ]
-}` |
-| GET | `http://localhost:8000/api/admin/orders/1` | Detail order mana pun | **200** `{
-    "success": true,
-    "message": "OK",
-    "data": {
-        "id": 1,
-        "user_id": 3,
-        "order_number": "ORD-20261209-YRX1HL",
-        "customer_name": "Dewi",
-        "customer_email": "dewi@example.com",
-        "status": "paid",
-        "promo_code": "HEMAT10",
-        "subtotal": 3000000,
-        "discount_amount": 300000,
-        "total_amount": 2700000,
-        "paid_at": "2026-12-09T12:29:37.000000Z",
-        "created_at": "2026-12-09T12:29:10.000000Z",
-        "updated_at": "2026-12-09T12:29:37.000000Z",
-        "items": [
-            {
-                "id": 1,
-                "order_id": 1,
-                "ticket_category_id": 1,
-                "quantity": 2,
-                "unit_price": 1500000,
-                "subtotal": 3000000,
-                "created_at": "2026-12-09T12:29:10.000000Z",
-                "updated_at": "2026-12-09T12:29:10.000000Z"
-            }
-        ]
-    }
-}` |
-| POST | `http://localhost:8000/api/admin/orders/1/pay` | Bayar order | **200** `{
-    "success": false,
-    "error": "INVALID_ORDER_TRANSITION",
-    "message": "Order berstatus 'paid' tidak dapat diubah menjadi 'paid'.",
-    "details": {
-        "from": "paid",
-        "to": "paid"
-    }
-}` |
-| POST | `http://localhost:8000/api/admin/orders/1/cancel` | Batalkan order | **200** `{
-    "success": false,
-    "error": "INVALID_ORDER_TRANSITION",
-    "message": "Order berstatus 'paid' tidak dapat diubah menjadi 'cancelled'.",
-    "details": {
-        "from": "paid",
-        "to": "cancelled"
-    }
-}` |
-| POST | `http://localhost:8000/api/admin/logout` | Mencabut token yang sedang dipakai | **200** `{
-    "success": true,
-    "message": "Logout berhasil.",
-    "data": null
-}` |
+| POST | `http://localhost:8000/api/admin/register` | Daftar admin pertama. Hanya di `APP_ENV=local` dan jika belum ada admin | **201** `[TODO: salin JSON asli dari Postman]` Jika admin sudah ada: **403** `{"success":false,"error":"ADMIN_REGISTRATION_CLOSED","message":"Registrasi admin ditutup: admin pertama sudah dibuat.","details":{"reason":"admin pertama sudah dibuat."}}` |
+| POST | `http://localhost:8000/api/admin/login` | Login admin. Body: `{"email":"admin@gmail.com","password":"password123"}` | **200** `{"success":true,"message":"Login berhasil.","data":{"access_token":"2\|9KZSDGWF...","token_type":"Bearer","expires_at":"2027-01-08T12:39:10+00:00","role":"admin","account":{"id":1,"name":"Admin nopal","email":"admin@gmail.com","created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:19:12.000000Z"}}}` |
+| GET | `http://localhost:8000/api/admin/me` | Profil admin yang sedang login | **200** `{"success":true,"message":"OK","data":{"id":1,"name":"Admin nopal","email":"admin@gmail.com","created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:19:12.000000Z"}}` |
+| GET | `http://localhost:8000/api/admin/concerts` | Daftar konser (termasuk `draft`). Pada contoh hanya konser pertama yang ditampilkan | **200** `{"success":true,"message":"OK","data":[{"id":1,"venue_id":1,"title":"Malam Senja Festival","artist":"Senja Biru Band","description":"Konser akbar akhir tahun.","concert_date":"2027-02-09T19:00:00.000000Z","status":"on_sale","created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:19:12.000000Z","venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:19:12.000000Z"},"ticket_categories":[{"id":1,"concert_id":1,"name":"VIP","price":1500000,"quota":100,"sold":2,"created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:29:10.000000Z","available_stock":98},{"id":2,"concert_id":1,"name":"Festival","price":750000,"quota":500,"sold":0,"created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:19:12.000000Z","available_stock":500},{"id":3,"concert_id":1,"name":"Regular","price":350000,"quota":1000,"sold":0,"created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:19:12.000000Z","available_stock":1000}]}]}` |
+| POST | `http://localhost:8000/api/admin/concerts` | Tambah konser. Body: `{"venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17 19:00:00"}` | **201** `{"success":true,"message":"Konser berhasil dibuat.","data":{"status":"draft","venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17T19:00:00.000000Z","updated_at":"2026-12-09T12:41:29.000000Z","created_at":"2026-12-09T12:41:29.000000Z","id":4,"venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:19:12.000000Z"},"ticket_categories":[]}}` |
+| PUT | `http://localhost:8000/api/admin/concerts/3` | Ubah konser. Body: `{"status":"on_sale"}` | **200** `{"success":true,"message":"Konser berhasil diperbarui.","data":{"id":3,"venue_id":1,"title":"Bumi Berdentum Live","artist":"Rimba Elektrik","description":"Belum dibuka.","concert_date":"2027-05-09T19:00:00.000000Z","status":"on_sale","created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:41:55.000000Z","venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T12:19:12.000000Z","updated_at":"2026-12-09T12:19:12.000000Z"},"ticket_categories":[]}}` |
+| DELETE | `http://localhost:8000/api/admin/concerts/4` | Hapus konser | **200** `{"success":true,"message":"Konser berhasil dihapus.","data":null}` |
+| POST | `http://localhost:8000/api/admin/concerts/3/ticket-categories` | Tambah kategori tiket. Body: `{"name":"Early Bird","price":300000,"quota":200}` | **201** `{"success":true,"message":"Kategori tiket berhasil dibuat.","data":{"id":6,"concert_id":3,"name":"Early Bird","price":300000,"quota":200,"sold":0,"created_at":"2026-12-09T12:42:53.000000Z","updated_at":"2026-12-09T12:42:53.000000Z","available_stock":200}}` |
+| GET | `http://localhost:8000/api/admin/orders` | Semua order dari semua user | **200** `{"success":true,"message":"OK","data":[{"id":1,"user_id":3,"order_number":"ORD-20261209-YRX1HL","customer_name":"Dewi","customer_email":"dewi@example.com","status":"paid","promo_code":"HEMAT10","subtotal":3000000,"discount_amount":300000,"total_amount":2700000,"paid_at":"2026-12-09T12:29:37.000000Z","created_at":"2026-12-09T12:29:10.000000Z","updated_at":"2026-12-09T12:29:37.000000Z","items":[{"id":1,"order_id":1,"ticket_category_id":1,"quantity":2,"unit_price":1500000,"subtotal":3000000,"created_at":"2026-12-09T12:29:10.000000Z","updated_at":"2026-12-09T12:29:10.000000Z"}]}]}` |
+| GET | `http://localhost:8000/api/admin/orders/1` | Detail order mana pun | **200** `{"success":true,"message":"OK","data":{"id":1,"user_id":3,"order_number":"ORD-20261209-YRX1HL","customer_name":"Dewi","customer_email":"dewi@example.com","status":"paid","promo_code":"HEMAT10","subtotal":3000000,"discount_amount":300000,"total_amount":2700000,"paid_at":"2026-12-09T12:29:37.000000Z","created_at":"2026-12-09T12:29:10.000000Z","updated_at":"2026-12-09T12:29:37.000000Z","items":[{"id":1,"order_id":1,"ticket_category_id":1,"quantity":2,"unit_price":1500000,"subtotal":3000000,"created_at":"2026-12-09T12:29:10.000000Z","updated_at":"2026-12-09T12:29:10.000000Z"}]}}` |
+| POST | `http://localhost:8000/api/admin/orders/1/pay` | Bayar order | **200** `[TODO: salin JSON asli dari Postman]` Jika order sudah `paid`: **422** `{"success":false,"error":"INVALID_ORDER_TRANSITION","message":"Order berstatus 'paid' tidak dapat diubah menjadi 'paid'.","details":{"from":"paid","to":"paid"}}` |
+| POST | `http://localhost:8000/api/admin/orders/1/cancel` | Batalkan order | **200** `[TODO: salin JSON asli dari Postman]` Jika order sudah `paid`: **422** `{"success":false,"error":"INVALID_ORDER_TRANSITION","message":"Order berstatus 'paid' tidak dapat diubah menjadi 'cancelled'.","details":{"from":"paid","to":"cancelled"}}` |
+| POST | `http://localhost:8000/api/admin/logout` | Mencabut token yang sedang dipakai | **200** `{"success":true,"message":"Logout berhasil.","data":null}` |
 
 ### Contoh Respons Error
 
-| Kondisi                                      | Method dan URL                                      | Hasil                                                            |
-| -------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
-| Data tidak ditemukan (`ResourceNotFoundException`)           | GET `http://localhost:8000/api/concerts/99`         | **404** `[TODO: salin JSON asli dari Postman]`                   |
-| Validasi gagal                               | POST `http://localhost:8000/api/orders` dengan body `{}` | **422** `[TODO: salin JSON asli dari Postman]`              |
-| Kuota habis (`InsufficientQuotaException`)                   | POST `http://localhost:8000/api/orders` dengan qty melebihi sisa kuota | **409** `[TODO: salin JSON asli dari Postman]` |
-| Promo kedaluwarsa (`InvalidPromoCodeException`)              | POST `http://localhost:8000/api/orders` dengan `"promo_code":"KADALUARSA"` | **422** `[TODO: salin JSON asli dari Postman]` |
-| Konser belum dijual (`ConcertNotAvailableException`)         | POST `http://localhost:8000/api/orders` dengan kategori dari konser berstatus `draft` | **422** `[TODO: salin JSON asli dari Postman]` |
-| Transisi status tidak valid (`InvalidOrderTransitionException`) | POST `http://localhost:8000/api/orders/1/cancel` pada order yang sudah `paid` | **422** `[TODO: salin JSON asli dari Postman]` |
-| Login gagal (`InvalidCredentialsException`) | POST `http://localhost:8000/api/user/login` dengan password salah | **401** `[TODO: salin JSON asli dari Postman]` |
-| Tanpa token / token tidak valid | GET `http://localhost:8000/api/user/orders` tanpa header `Authorization` | **401** `[TODO: salin JSON asli dari Postman]` |
-| Role tidak sesuai (`AccessDeniedException`) | GET `http://localhost:8000/api/admin/orders` memakai token user | **403** `[TODO: salin JSON asli dari Postman]` |
-| Register admin ditutup (`AdminRegistrationClosedException`) | POST `http://localhost:8000/api/admin/register` setelah admin ada | **403** `[TODO: salin JSON asli dari Postman]` |
-| Order milik user lain | GET `http://localhost:8000/api/user/orders/{id}` milik user lain | **404** `[TODO: salin JSON asli dari Postman]` |
+| Kondisi | Method dan URL | Hasil |
+| --- | --- | --- |
+| Data konser tidak ditemukan (`ResourceNotFoundException`) | GET `http://localhost:8000/api/concerts/99` | **404** `{"success":false,"error":"RESOURCE_NOT_FOUND","message":"Concert dengan ID 99 tidak ditemukan.","details":{"resource":"Concert","id":99}}` |
+| Data kategori tiket tidak ditemukan (`ResourceNotFoundException`) | POST `http://localhost:8000/api/orders` dengan `ticket_category_id: 6` | **404** `{"success":false,"error":"RESOURCE_NOT_FOUND","message":"TicketCategory dengan ID 6 tidak ditemukan.","details":{"resource":"TicketCategory","id":6}}` |
+| Validasi gagal (field wajib kosong) | POST `http://localhost:8000/api/orders` dengan body `{}` | **422** `{"message":"The customer name field is required. (and 2 more errors)","errors":{"customer_name":["The customer name field is required."],"customer_email":["The customer email field is required."],"items":["The items field is required."]}}` |
+| Validasi gagal (kuantitas melebihi batas maksimal) | POST `http://localhost:8000/api/orders` dengan `quantity > 10` | **422** `{"message":"The items.0.quantity field must not be greater than 10.","errors":{"items.0.quantity":["The items.0.quantity field must not be greater than 10."]}}` |
+| Promo kedaluwarsa (`InvalidPromoCodeException`) | POST `http://localhost:8000/api/orders` dengan `"promo_code":"KADALUARSA"` | **422** `{"success":false,"error":"INVALID_PROMO_CODE","message":"Kode promo 'KADALUARSA' tidak valid: Kode promo tidak aktif atau sudah kedaluwarsa.","details":{"code":"KADALUARSA","reason":"Kode promo tidak aktif atau sudah kedaluwarsa."}}` |
+| Transisi status tidak valid (`InvalidOrderTransitionException`) | POST `http://localhost:8000/api/user/orders/1/cancel` pada order yang sudah `paid` | **422** `{"success":false,"error":"INVALID_ORDER_TRANSITION","message":"Order berstatus 'paid' tidak dapat diubah menjadi 'cancelled'.","details":{"from":"paid","to":"cancelled"}}` |
+| Login gagal (`InvalidCredentialsException`) | POST `http://localhost:8000/api/user/login` dengan password salah | **401** `{"success":false,"error":"INVALID_CREDENTIALS","message":"Email atau password salah.","details":{"email":"nopal@gmail.com"}}` |
+| Tanpa token / token tidak valid | GET `http://localhost:8000/api/user/orders` tanpa header `Authorization` | **401** `{"message":"Unauthenticated."}` |
+| Role tidak sesuai (`AccessDeniedException`) | GET `http://localhost:8000/api/admin/orders` memakai token user | **403** `{"success":false,"error":"ACCESS_DENIED","message":"Akses ditolak: endpoint ini khusus admin.","details":{"required_role":"admin","actual_role":"user"}}` |
+| Register admin ditutup (`AdminRegistrationClosedException`) | POST `http://localhost:8000/api/admin/register` setelah admin ada | **403** `{"success":false,"error":"ADMIN_REGISTRATION_CLOSED","message":"Registrasi admin ditutup: admin pertama sudah dibuat.","details":{"reason":"admin pertama sudah dibuat."}}` |
+| Akses order tanpa token yang valid | GET `http://localhost:8000/api/user/orders/{id}` tanpa token valid | **401** `{"message":"Unauthenticated."}` |
 
 ---
 
@@ -578,7 +273,21 @@ Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message
 
 ![Class Diagram](docs/diagram/Class_Diagram.png)
 
+### Sequence Diagram
 
+Membuat order tiket (`POST /api/orders`):
+
+![Sequence Create Order](docs/diagram/Sequence_Create_Order.png)
+
+Membatalkan order (`POST /api/orders/{id}/cancel`, alur pay serupa):
+
+![Sequence Cancel Order](docs/diagram/Sequence_Pay_Cancel.png)
+
+Login dan akses endpoint terproteksi (`POST /api/user/login`, lalu `GET /api/user/orders`):
+
+![Sequence Auth Login](docs/diagram/Sequence_Auth_Login.png)
+
+---
 
 ## Tim Pengembang
 
