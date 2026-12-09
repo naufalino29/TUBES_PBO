@@ -17,6 +17,11 @@ class OrderRepository implements OrderRepositoryInterface
         return Order::with('items')->latest()->get();
     }
 
+    public function allByUser(int $userId): Collection
+    {
+        return Order::with('items')->where('user_id', $userId)->latest()->get();
+    }
+
     public function findById(int $id): ?Order
     {
         return Order::with('items')->find($id);
@@ -26,6 +31,7 @@ class OrderRepository implements OrderRepositoryInterface
     {
         return DB::transaction(function () use ($draft, $customer, $promoCode) {
             $order = Order::create([
+                'user_id' => $customer['user_id'] ?? null,
                 'order_number' => 'ORD-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6)),
                 'customer_name' => $customer['customer_name'],
                 'customer_email' => $customer['customer_email'],

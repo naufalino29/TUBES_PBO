@@ -61,6 +61,8 @@ Database memakai **SQLite** (file `storage/database/database.sqlite`), sehingga 
 git clone https://github.com/[username]/[nama-repository].git
 cd [nama-repository]
 ```
+> [!NOTE]
+> Pastikan folder tidak berada di onedrive.
 
 ### 2. Install Dependensi
 

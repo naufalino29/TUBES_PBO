@@ -87,6 +87,35 @@ final class OrderService
     {
         return $this->transition($id, OrderStatus::CANCELLED);
     }
+        public function listOrdersForUser(int $userId): Collection
+    {
+        return $this->orders->allByUser($userId);
+    }
+
+    public function getOrderForUser(int $id, int $userId): Order
+    {
+        $order = $this->getOrder($id);
+
+        if ((int) $order->user_id !== $userId) {
+            throw new ResourceNotFoundException('Order', $id);
+        }
+
+        return $order;
+    }
+
+    public function payOrderForUser(int $id, int $userId): Order
+    {
+        $this->getOrderForUser($id, $userId);
+
+        return $this->payOrder($id);
+    }
+
+    public function cancelOrderForUser(int $id, int $userId): Order
+    {
+        $this->getOrderForUser($id, $userId);
+
+        return $this->cancelOrder($id);
+    }
 
     private function transition(int $id, OrderStatus $target): Order
     {

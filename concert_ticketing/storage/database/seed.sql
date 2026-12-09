@@ -18,3 +18,12 @@ INSERT INTO promo_codes (id, code, type, value, is_active, expires_at, created_a
 (1, 'HEMAT10', 'percentage', 10, 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'POTONG50K', 'fixed', 50000, 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (3, 'KADALUARSA', 'percentage', 20, 1, '2026-01-01 00:00:00', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- ---------- Akun login (password semua akun: password123) ----------
+
+INSERT INTO admins (id, name, email, password, created_at, updated_at) VALUES
+(1, 'Admin nopal', 'admin@gmail.com', '$2y$12$nSdYmkqGbNpXoZDCWeUehOHvsXDHADXt0JTAWfjrCR3AoxCPKAGZO', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+INSERT INTO users (id, name, email, email_verified_at, password, remember_token, created_at, updated_at) VALUES
+(1, 'Naufalino', 'nopal@gmail.com', NULL, '$2y$12$8nQ3asGLls9HS8lduO2ijuIKnXYaYy5onZCAxOXUc.n3nugjDDRUq', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 'samil', 'sari@gmail.com', NULL, '$2y$12$thhP7SfdVYWK3L.KZq9t.O1cd38aVI3.SciSj2VSZjVp.MP6qAX6.', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
