@@ -276,25 +276,12 @@ Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message
 
 ![Class Diagram](docs/diagram/Class_Diagram.png)
 
-### Sequence Diagram
-
-Membuat order tiket (`POST /api/orders`):
-
-![Sequence Create Order](docs/diagram/Sequence_Create_Order.png)
-
-Membatalkan order (`POST /api/orders/{id}/cancel`, alur pay serupa):
-
-![Sequence Cancel Order](docs/diagram/Sequence_Pay_Cancel.png)
-
-Login dan akses endpoint terproteksi (`POST /api/user/login`, lalu `GET /api/user/orders`):
-
-![Sequence Auth Login](docs/diagram/Sequence_Auth_Login.png)
 
 ---
 
 ## Tim Pengembang
 
-| Nama                       | NPM   | Kontribusi                                                                                      |
-| -------------------------- | ----- | ----------------------------------------------------------------------------------------------- |
-| Naufalino Ahmad Saputra    | [NPM] | [Isi sesuai pembagian tugas, misal: migration, model, enum, repository, controller konser]      |
-| [Nama Anggota 2]           | [NPM] | [Isi sesuai pembagian tugas, misal: discount, OrderDraft, exception, OrderService, unit test]   |
+| Nama | NPM | Kontribusi |
+| --- | --- | --- |
+| Naufalino Ahmad Saputra | 4525210139 | Perancangan database (migration & `seed.sql`), Eloquent Model (`User`, `Admin`, `Venue`, `Concert`, `TicketCategory`, `PromoCode`, `Order`, `OrderItem`), Enum dengan behavior (`ConcertStatus`, `OrderStatus`), Repository Pattern & Dependency Injection (`AppServiceProvider`), sistem autentikasi & middleware (`AuthController`, `UserAuthController`, `AdminAuthController`, `EnsureRole`), serta CRUD Konser & Kategori Tiket (`ConcertController`, `TicketCategoryController`). |
+| Muhammad Syamil | 4525210130 | Implementasi OOP abstraksi & polimorfisme diskon (`DiscountInterface`, `Discount`, `PercentageDiscount`, `FixedDiscount`, `NoDiscount`, `DiscountFactory`), Domain Modeling (`OrderDraft`, `OrderLine`), logika bisnis utama (`OrderService`), hirarki 9 Custom Exception (`TicketingException` & turunannya), Controller Order (`OrderController`, `UserOrderController`), 18 Unit Test (`tests/Unit`), serta penyusunan ERD, Class Diagram, Sequence Diagram, dan dokumentasi `README.md`. |
