@@ -1,6 +1,6 @@
 # Concert Ticketing API
 
-> **Concert Ticketing API** adalah REST API yang dibangun dengan framework Laravel dan PHP 8.4 untuk Tugas Besar Praktikum Pemrograman Berorientasi Objek kelas A. API ini berfungsi untuk mengelola data konser, venue, kategori tiket, dan pemesanan tiket (order) lengkap dengan kode promo dan pengelolaan kuota. Semua respons berupa JSON, tanpa tampilan web.
+> **Concert Ticketing API** adalah REST API yang dibangun dengan framework Laravel dan PHP 8.4 untuk Tugas Besar Praktikum Pemrograman Berorientasi Objek kelas A. API ini berfungsi untuk mengelola data konser, venue, kategori tiket, dan pemesanan tiket (order) lengkap dengan kode promo dan pengelolaan kuota. Dilengkapi autentikasi berbasis token (Laravel Sanctum) dengan tiga lapis akses: publik, user, dan admin. Semua respons berupa JSON, tanpa tampilan web.
 
 ---
 
@@ -8,7 +8,7 @@
 
 **Aplikasi apa:** Sistem manajemen dan ticketing konser. Data yang dikelola: venue (tempat konser), konser, kategori tiket (VIP, Festival, Regular, dst. beserta harga dan kuota), kode promo, order, dan item order.
 
-**Untuk siapa:** Admin/penyelenggara konser (mengelola konser dan kategori tiket) serta aplikasi frontend atau mobile milik pembeli yang membutuhkan backend untuk melihat konser dan memesan tiket.
+**Untuk siapa:** Admin/penyelenggara konser (mengelola konser, kategori tiket, dan semua order), user terdaftar (memesan tiket dan melihat order miliknya sendiri), serta pengunjung publik yang hanya melihat daftar konser.
 
 **Fitur utama:**
 
@@ -17,6 +17,9 @@
 - Pemesanan tiket multi-kategori dalam satu order
 - Kode promo (persentase atau potongan nominal)
 - Simulasi pembayaran dan pembatalan order, kuota tiket otomatis dikembalikan saat order dibatalkan
+- Register dan login untuk **user** dan **admin** (terpisah, tabel `users` dan `admins`), memakai Bearer token Sanctum yang berlaku 30 hari
+- Tiga lapis akses: **publik** (lihat konser, tanpa token), **user** (`/api/user/...`, hanya order milik sendiri), **admin** (`/api/admin/...`, kelola konser, kategori tiket, dan semua order)
+- Order yang dibuat user otomatis terhubung ke akunnya (`orders.user_id`)
 
 **Aturan bisnis yang dijaga:**
 
@@ -26,16 +29,20 @@
 4. Status order hanya boleh berpindah mengikuti aturan: `pending` ke `paid`, `cancelled`, atau `expired`; status akhir tidak bisa diubah lagi (`InvalidOrderTransitionException`).
 5. Data yang diminta harus ada (`ResourceNotFoundException`).
 6. Potongan diskon tidak pernah negatif dan tidak melebihi subtotal.
+7. Email atau password salah saat login ditolak dengan 401 (`InvalidCredentialsException`); request tanpa token atau token tidak valid/kedaluwarsa dijawab 401 `Unauthenticated`.
+8. Token user tidak boleh dipakai di endpoint admin dan sebaliknya: 403 (`AccessDeniedException`).
+9. Register admin hanya diizinkan di environment `local` dan hanya jika belum ada admin (`AdminRegistrationClosedException`).
+10. User hanya dapat melihat, membayar, dan membatalkan order miliknya sendiri; order milik orang lain dijawab 404 (`ResourceNotFoundException`).
 
 ### Pemenuhan Syarat Teknis
 
 | No | Syarat                                       | Wujud di project                                                                                                                                                                                                                  |
 | -- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1  | Minimal 8 class, satu tanggung jawab         | Lebih dari 30 class dalam lapisan: Controller (`ConcertController`, `TicketCategoryController`, `OrderController`), Service (`OrderService`), Repository (4 class), Model (6 class), Discount (4 class), Domain (`OrderDraft`, `OrderLine`), Exception (6 class) |
-| 2  | Inheritance dan composition                  | **Inheritance:** `Discount` ke `PercentageDiscount`/`FixedDiscount`/`NoDiscount`; `TicketingException` ke 5 exception turunan; `ApiController` ke 3 controller. **Composition:** `OrderDraft` membuat dan memiliki `OrderLine` (`app/Domain/`) |
+| 1  | Minimal 8 class, satu tanggung jawab         | Lebih dari 40 class dalam lapisan: Controller (`ConcertController`, `TicketCategoryController`, `OrderController`, `UserOrderController`, `UserAuthController`, `AdminAuthController`), Service (`OrderService`), Repository (4 class), Model (8 class termasuk `User` dan `Admin`), Discount (4 class), Domain (`OrderDraft`, `OrderLine`), Middleware (`EnsureRole`), Exception (9 class) |
+| 2  | Inheritance dan composition                  | **Inheritance:** `Discount` ke `PercentageDiscount`/`FixedDiscount`/`NoDiscount`; `TicketingException` ke 8 exception turunan (termasuk 3 exception autentikasi); `ApiController` ke controller API; `AuthController` (abstract) ke `UserAuthController` dan `AdminAuthController`. **Composition:** `OrderDraft` membuat dan memiliki `OrderLine` (`app/Domain/`) |
 | 3  | Interface dengan minimal 2 implementasi      | `DiscountInterface` diimplementasikan oleh `PercentageDiscount`, `FixedDiscount`, dan `NoDiscount` (`app/Contracts/`, `app/Discounts/`). Selain itu 4 interface repository                                                       |
 | 4  | Enum dengan behavior                         | `OrderStatus` (`allowedTransitions()`, `canTransitionTo()`, `isFinal()`, `releasesQuota()`) dan `ConcertStatus` (`label()`, `isPurchasable()`) di `app/Enums/`                                                                      |
-| 5  | Minimal 3 custom exception yang membawa data | 5 exception di `app/Exceptions/`: `InsufficientQuotaException` (id kategori, jumlah diminta, tersedia), `InvalidOrderTransitionException` (status asal dan tujuan), `ConcertNotAvailableException` (id konser, status), `InvalidPromoCodeException` (kode, alasan), `ResourceNotFoundException` (resource, id) |
+| 5  | Minimal 3 custom exception yang membawa data | 8 exception di `app/Exceptions/`: `InsufficientQuotaException` (id kategori, jumlah diminta, tersedia), `InvalidOrderTransitionException` (status asal dan tujuan), `ConcertNotAvailableException` (id konser, status), `InvalidPromoCodeException` (kode, alasan), `ResourceNotFoundException` (resource, id), `InvalidCredentialsException` (email), `AccessDeniedException` (role dibutuhkan, role akun), `AdminRegistrationClosedException` (alasan) |
 | 6  | Repository pattern dan DI lewat constructor  | Interface di `app/Repositories/Contracts/`, implementasi Eloquent di `app/Repositories/Eloquent/`. Binding di `app/Providers/AppServiceProvider.php`. Service dan controller menerima interface lewat constructor                  |
 | 7  | Minimal 8 unit test lulus                    | 18 unit test di `tests/Unit` (semua lulus), ditambah 1 feature test bawaan Laravel                                                                                                                                                |
 | 8  | Class diagram (PlantUML) dan ERD             | `docs/diagram/`                                                                                                                                                                                                                   |
@@ -61,8 +68,6 @@ Database memakai **SQLite** (file `storage/database/database.sqlite`), sehingga 
 git clone https://github.com/[username]/[nama-repository].git
 cd [nama-repository]
 ```
-> [!NOTE]
-> Pastikan folder tidak berada di onedrive.
 
 ### 2. Install Dependensi
 
@@ -92,6 +97,8 @@ DB_DATABASE=
 ```
 
 `DB_DATABASE` dikosongkan karena `config/database.php` otomatis memakai file `storage/database/database.sqlite`.
+
+Pastikan juga `APP_ENV=local` (bawaan `.env.example`), karena register admin hanya diizinkan di environment `local`.
 
 ### 4. Generate Application Key
 
@@ -129,6 +136,16 @@ Untuk mengosongkan database dan mengisi ulang dari awal:
 php artisan migrate:fresh --seed
 ```
 
+### Akun Demo
+
+Setelah `migrate --seed`, akun berikut tersedia (dari `storage/database/seed.sql`), semuanya dengan password `password123`:
+
+| Role  | Email               | Dipakai di                       |
+| ----- | ------------------- | -------------------------------- |
+| Admin | `admin@example.com` | `POST /api/admin/login`          |
+| User  | `budi@example.com`  | `POST /api/user/login`           |
+| User  | `sari@example.com`  | `POST /api/user/login`           |
+
 ### 6. Jalankan Server
 
 ```bash
@@ -151,36 +168,82 @@ Import file `docs/collection/ConcertTicketingAPI.postman_collection.json` ke Pos
 
 ## Alur Penggunaan
 
-1. Lihat daftar konser yang sedang dijual lewat `GET /api/concerts?status=on_sale`, lalu lihat detail dan kategori tiketnya lewat `GET /api/concerts/{id}`.
-2. (Admin) Tambah konser baru lewat `POST /api/concerts`, lalu tambahkan kategori tiketnya lewat `POST /api/concerts/{id}/ticket-categories`. Ubah status konser menjadi `on_sale` lewat `PUT /api/concerts/{id}` agar tiket bisa dipesan.
-3. Buat pesanan tiket lewat `POST /api/orders` (boleh menyertakan `promo_code` dan lebih dari satu kategori tiket). Kuota tiket berkurang otomatis dan order berstatus `pending`.
-4. Bayar order lewat `POST /api/orders/{id}/pay` (simulasi) sehingga status menjadi `paid`, atau batalkan lewat `POST /api/orders/{id}/cancel` sehingga kuota dikembalikan.
-5. Lihat hasilnya lewat `GET /api/orders/{id}` atau `GET /api/orders`.
+**Publik (tanpa token)**
 
-Data awal (dari `storage/database/seed.sql`, dibuat sendiri): 2 venue, 3 konser, 5 kategori tiket, dan 3 kode promo (`HEMAT10` diskon 10%, `POTONG50K` potongan Rp50.000, `KADALUARSA` sudah tidak berlaku).
+1. Lihat konser yang sedang dijual lewat `GET /api/concerts?status=on_sale`, lalu detail dan kategori tiketnya lewat `GET /api/concerts/{id}`.
+
+**User**
+
+2. Daftar lewat `POST /api/user/register` atau login lewat `POST /api/user/login`; simpan `access_token` dari respons.
+3. Sertakan header `Authorization: Bearer <access_token>` pada semua request berikutnya.
+4. Buat order lewat `POST /api/user/orders` (boleh dengan `promo_code` dan banyak kategori tiket). Kuota berkurang otomatis dan order berstatus `pending`.
+5. Bayar lewat `POST /api/user/orders/{id}/pay` atau batalkan lewat `POST /api/user/orders/{id}/cancel` (kuota dikembalikan). Pantau lewat `GET /api/user/orders`.
+6. Logout lewat `POST /api/user/logout` (token dicabut).
+
+**Admin**
+
+7. Login lewat `POST /api/admin/login` dan pakai token yang didapat.
+8. Tambah konser lewat `POST /api/admin/concerts`, tambahkan kategori tiket lewat `POST /api/admin/concerts/{id}/ticket-categories`, lalu ubah status menjadi `on_sale` lewat `PUT /api/admin/concerts/{id}`.
+9. Pantau semua order lewat `GET /api/admin/orders`, dan bayar atau batalkan lewat `POST /api/admin/orders/{id}/pay|cancel`.
+
+Data awal (dari `storage/database/seed.sql`, dibuat sendiri): 2 venue, 3 konser, 5 kategori tiket, 1 admin, 2 user, dan 3 kode promo (`HEMAT10` diskon 10%, `POTONG50K` potongan Rp50.000, `KADALUARSA` sudah tidak berlaku).
 
 ---
 
 ## Endpoint
 
-Semua request memakai header `Accept: application/json`. API ini tidak memakai autentikasi.
+Semua request memakai header `Accept: application/json`. Endpoint publik tidak butuh token. Endpoint user dan admin (kecuali register dan login) memakai header `Authorization: Bearer <access_token>` hasil login.
 
 Format respons sukses: `{"success": true, "message": "...", "data": ...}`.
 Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message": "...", "details": {...}}`.
 
+### Endpoint Publik (tanpa token)
+
 | Method | URL                                                    | Deskripsi                                                                                                                                                                  | Hasil                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `http://localhost:8000/api/concerts`                   | Menampilkan semua konser. Filter opsional: `?status=on_sale&city=Jakarta`                                                                                                  | **200** `{"success":true,"message":"OK","data":[{"id":1,"venue_id":1,"title":"Malam Senja Festival","artist":"Senja Biru Band","description":"Konser akbar akhir tahun.","concert_date":"2027-02-07T13:09:11.000000Z","status":"on_sale","created_at":"2026-12-07T13:09:11.000000Z","updated_at":"2026-12-07T13:09:11.000000Z","venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-07T13:09:11.000000Z","updated_at":"2026-12-07T13:09:11.000000Z"},"ticket_categories":[{"id":1,"concert_id":1,"name":"VIP","price":1500000,"quota":100,"sold":0,"created_at":"2026-12-07T13:09:11.000000Z","updated_at":"2026-12-07T13:09:11.000000Z","available_stock":100}]}]}` (satu konser, satu kategori ditampilkan) |
-| GET    | `http://localhost:8000/api/concerts/1`                 | Menampilkan satu konser beserta venue dan kategori tiketnya                                                                                                                | **200** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| POST   | `http://localhost:8000/api/concerts`                   | Menambahkan konser baru (status default `draft`). Body: `{"venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17 19:00:00"}`               | **201** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| PUT    | `http://localhost:8000/api/concerts/3`                 | Mengubah data konser. Body: `{"status":"on_sale"}`                                                                                                                         | **200** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| DELETE | `http://localhost:8000/api/concerts/4`                 | Menghapus konser berdasarkan ID                                                                                                                                            | **200** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| POST   | `http://localhost:8000/api/concerts/3/ticket-categories` | Menambahkan kategori tiket pada konser. Body: `{"name":"Early Bird","price":300000,"quota":200}`                                                                         | **201** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| GET    | `http://localhost:8000/api/concerts/1`                 | Menampilkan satu konser beserta venue dan kategori tiketnya                                                                                                                | **200** `{"success":true,"message":"OK","data":{"id":1,"venue_id":1,"title":"Malam Senja Festival","artist":"Senja Biru Band","description":"Konser akbar akhir tahun.","concert_date":"2027-02-09T19:00:00.000000Z","status":"on_sale","created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z"},"ticket_categories":[{"id":1,"concert_id":1,"name":"VIP","price":1500000,"quota":100,"sold":0,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","available_stock":100},{"id":2,"concert_id":1,"name":"Festival","price":750000,"quota":500,"sold":0,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","available_stock":500},{"id":3,"concert_id":1,"name":"Regular","price":350000,"quota":1000,"sold":0,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","available_stock":1000}]}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| POST   | `http://localhost:8000/api/concerts`                   | Menambahkan konser baru (status default `draft`). Body: `{"venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17 19:00:00"}`               | **201** `{"success":true,"message":"Konser berhasil dibuat.","data":{"status":"draft","venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17T19:00:00.000000Z","updated_at":"2026-12-09T11:17:08.000000Z","created_at":"2026-12-09T11:17:08.000000Z","id":4,"venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z"},"ticket_categories":[]}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| PUT    | `http://localhost:8000/api/concerts/3`                 | Mengubah data konser. Body: `{"status":"on_sale"}`                                                                                                                         | **200** `{"success":true,"message":"Konser berhasil diperbarui.","data":{"id":3,"venue_id":1,"title":"Bumi Berdentum Live","artist":"Rimba Elektrik","description":"Belum dibuka.","concert_date":"2027-05-09T19:00:00.000000Z","status":"draft","created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z","venue":{"id":1,"name":"Gelora Nusantara Arena","city":"Jakarta","address":"Jl. Contoh Raya No. 1","capacity":20000,"created_at":"2026-12-09T11:01:53.000000Z","updated_at":"2026-12-09T11:01:53.000000Z"},"ticket_categories":[]}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| DELETE | `http://localhost:8000/api/concerts/4`                 | Menghapus konser berdasarkan ID                                                                                                                                            | **200** `{"success":true,"message":"Konser berhasil dihapus.","data":null}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| POST   | `http://localhost:8000/api/concerts/3/ticket-categories` | Menambahkan kategori tiket pada konser. Body: `{"name":"Early Bird","price":300000,"quota":200}`                                                                         | **201** `{"success":true,"message":"Kategori tiket berhasil dibuat.","data":{"id":6,"concert_id":3,"name":"Early Bird","price":300000,"quota":200,"sold":0,"created_at":"2026-12-09T11:23:20.000000Z","updated_at":"2026-12-09T11:23:20.000000Z","available_stock":200}}]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | GET    | `http://localhost:8000/api/orders`                     | Menampilkan semua order beserta item-nya                                                                                                                                   | **200** `[TODO: salin JSON asli dari Postman, satu order saja]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | GET    | `http://localhost:8000/api/orders/1`                   | Menampilkan satu order berdasarkan ID                                                                                                                                      | **200** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | POST   | `http://localhost:8000/api/orders`                     | Membuat order tiket. Body: `{"customer_name":"Budi","customer_email":"budi@example.com","promo_code":"HEMAT10","items":[{"ticket_category_id":1,"quantity":2}]}`          | **201** `{"success":true,"message":"Order berhasil dibuat.","data":{"order_number":"ORD-20261207-YGTZGV","customer_name":"Budi","customer_email":"budi@example.com","status":"pending","promo_code":"HEMAT10","subtotal":3000000,"discount_amount":300000,"total_amount":2700000,"updated_at":"2026-12-07T13:48:04.000000Z","created_at":"2026-12-07T13:48:04.000000Z","id":1,"items":[{"id":1,"order_id":1,"ticket_category_id":1,"quantity":2,"unit_price":1500000,"subtotal":3000000,"created_at":"2026-12-07T13:48:04.000000Z","updated_at":"2026-12-07T13:48:04.000000Z"}]}}`                                                                                                                                                                                       |
-| POST   | `http://localhost:8000/api/orders/1/pay`               | Membayar order (simulasi), status menjadi `paid`                                                                                                                           | **200** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| POST   | `http://localhost:8000/api/orders/2/cancel`            | Membatalkan order pending, status menjadi `cancelled` dan kuota dikembalikan                                                                                               | **200** `[TODO: salin JSON asli dari Postman]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| POST   | `http://localhost:8000/api/orders/1/pay`               | Membayar order (simulasi), status menjadi `paid`                                                                                                                           | **200** `{"success":false,"error":"RESOURCE_NOT_FOUND","message":"Order dengan ID 1 tidak ditemukan.","details":{"resource":"Order","id":1}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| POST   | `http://localhost:8000/api/orders/2/cancel`            | Membatalkan order pending, status menjadi `cancelled` dan kuota dikembalikan                                                                                               | **200** `{"success":false,"error":"RESOURCE_NOT_FOUND","message":"Order dengan ID 2 tidak ditemukan.","details":{"resource":"Order","id":2}}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+### Endpoint User (role user)
+
+| Method | URL | Deskripsi | Hasil |
+| --- | --- | --- | --- |
+| POST | `http://localhost:8000/api/user/register` | Daftar akun user. Body: `{"name":"Dewi","email":"dewi@example.com","password":"password123","password_confirmation":"password123"}` | **201** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/user/login` | Login user. Body: `{"email":"budi@example.com","password":"password123"}`. Mengembalikan `access_token` (berlaku 30 hari) | **200** `[TODO: salin JSON asli dari Postman]` |
+| GET | `http://localhost:8000/api/user/me` | Profil user yang sedang login (butuh token) | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/user/logout` | Mencabut token yang sedang dipakai | **200** `[TODO: salin JSON asli dari Postman]` |
+| GET | `http://localhost:8000/api/user/orders` | Daftar order milik user yang login saja | **200** `[TODO: salin JSON asli dari Postman]` |
+| GET | `http://localhost:8000/api/user/orders/1` | Detail order milik sendiri (order orang lain dijawab 404) | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/user/orders` | Buat order. Nama dan email diambil dari akun. Body: `{"promo_code":"HEMAT10","items":[{"ticket_category_id":1,"quantity":2}]}` | **201** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/user/orders/1/pay` | Bayar order milik sendiri | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/user/orders/1/cancel` | Batalkan order milik sendiri, kuota dikembalikan | **200** `[TODO: salin JSON asli dari Postman]` |
+
+### Endpoint Admin (role admin)
+
+| Method | URL | Deskripsi | Hasil |
+| --- | --- | --- | --- |
+| POST | `http://localhost:8000/api/admin/register` | Daftar admin pertama. Hanya di `APP_ENV=local` dan jika belum ada admin | **201** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/admin/login` | Login admin. Body: `{"email":"admin@example.com","password":"password123"}` | **200** `[TODO: salin JSON asli dari Postman]` |
+| GET | `http://localhost:8000/api/admin/me` | Profil admin yang sedang login | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/admin/logout` | Mencabut token yang sedang dipakai | **200** `[TODO: salin JSON asli dari Postman]` |
+| GET | `http://localhost:8000/api/admin/concerts` | Daftar konser (termasuk `draft`) | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/admin/concerts` | Tambah konser. Body: `{"venue_id":1,"title":"Pesta Rakyat","artist":"Langit Senja","concert_date":"2027-08-17 19:00:00"}` | **201** `[TODO: salin JSON asli dari Postman]` |
+| PUT | `http://localhost:8000/api/admin/concerts/3` | Ubah konser. Body: `{"status":"on_sale"}` | **200** `[TODO: salin JSON asli dari Postman]` |
+| DELETE | `http://localhost:8000/api/admin/concerts/4` | Hapus konser | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/admin/concerts/3/ticket-categories` | Tambah kategori tiket. Body: `{"name":"Early Bird","price":300000,"quota":200}` | **201** `[TODO: salin JSON asli dari Postman]` |
+| GET | `http://localhost:8000/api/admin/orders` | Semua order dari semua user | **200** `[TODO: salin JSON asli dari Postman]` |
+| GET | `http://localhost:8000/api/admin/orders/1` | Detail order mana pun | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/admin/orders/1/pay` | Bayar order | **200** `[TODO: salin JSON asli dari Postman]` |
+| POST | `http://localhost:8000/api/admin/orders/1/cancel` | Batalkan order | **200** `[TODO: salin JSON asli dari Postman]` |
 
 ### Contoh Respons Error
 
@@ -192,12 +255,17 @@ Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message
 | Promo kedaluwarsa (`InvalidPromoCodeException`)              | POST `http://localhost:8000/api/orders` dengan `"promo_code":"KADALUARSA"` | **422** `[TODO: salin JSON asli dari Postman]` |
 | Konser belum dijual (`ConcertNotAvailableException`)         | POST `http://localhost:8000/api/orders` dengan kategori dari konser berstatus `draft` | **422** `[TODO: salin JSON asli dari Postman]` |
 | Transisi status tidak valid (`InvalidOrderTransitionException`) | POST `http://localhost:8000/api/orders/1/cancel` pada order yang sudah `paid` | **422** `[TODO: salin JSON asli dari Postman]` |
+| Login gagal (`InvalidCredentialsException`) | POST `http://localhost:8000/api/user/login` dengan password salah | **401** `[TODO: salin JSON asli dari Postman]` |
+| Tanpa token / token tidak valid | GET `http://localhost:8000/api/user/orders` tanpa header `Authorization` | **401** `[TODO: salin JSON asli dari Postman]` |
+| Role tidak sesuai (`AccessDeniedException`) | GET `http://localhost:8000/api/admin/orders` memakai token user | **403** `[TODO: salin JSON asli dari Postman]` |
+| Register admin ditutup (`AdminRegistrationClosedException`) | POST `http://localhost:8000/api/admin/register` setelah admin ada | **403** `[TODO: salin JSON asli dari Postman]` |
+| Order milik user lain | GET `http://localhost:8000/api/user/orders/{id}` milik user lain | **404** `[TODO: salin JSON asli dari Postman]` |
 
 ---
 
 ## ERD
 
-![ERD](docs/diagram/ERD_ConcertTicketing.png)
+![ERD](docs/DiagramERD.png)
 
 ---
 
@@ -205,17 +273,7 @@ Format respons error bisnis: `{"success": false, "error": "KODE_ERROR", "message
 
 ![Class Diagram](docs/diagram/Class_Diagram.png)
 
-### Sequence Diagram
 
-Membuat order tiket (`POST /api/orders`):
-
-![Sequence Create Order](docs/diagram/Sequence_Create_Order.png)
-
-Membatalkan order (`POST /api/orders/{id}/cancel`, alur pay serupa):
-
-![Sequence Cancel Order](docs/diagram/Sequence_Pay_Cancel.png)
-
----
 
 ## Tim Pengembang
 
