@@ -93,9 +93,9 @@ Setelah `migrate --seed`, akun berikut tersedia (dari `storage/database/seed.sql
 
 | Role  | Email               | Dipakai di                       |Password|
 | ----- | ------------------- | -------------------------------- |--------------------------------|
-| Admin | `aadmin@gmail.com@gmail.com`   | `POST /api/admin/login`          |password123|
-| User  | `budi@example.com`  | `POST /api/user/login`           |password123|
-| User  | `sari@example.com`  | `POST /api/user/login`           |password123|
+| Admin | `aadmin@gmail.com`   | `POST /api/admin/login`          |password123|
+| User  | `nopal@gmail.com`  | `POST /api/user/login`           |password123|
+| User  | `sari@gmail.com`  | `POST /api/user/login`           |password123|
 
 ### 5. Jalankan Server
 
